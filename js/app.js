@@ -97,10 +97,11 @@ async function moveObject(o,target,duration,squash=false){
  await animateFrame(duration,p=>{const q=ease(p),v={...from};keys.forEach(k=>{if(target[k]!==undefined)v[k]=from[k]+(target[k]-from[k])*q});if(squash){const pulse=Math.sin(p*Math.PI);v.width*=1+.11*pulse;v.height*=1-.085*pulse}scriptRuntime.objects.set(o.id,v)});
  scriptRuntime.objects.set(o.id,{...from,...target});renderScene(state.playhead);
 }
-async function performPause(o,duration){
- const base=runtimeValues(o),start=performance.now();
- await animateFrame(duration,p=>{const t=(performance.now()-start)/1000,b=1+Math.sin(t*Math.PI*1.1)*.012;scriptRuntime.objects.set(o.id,{...base,y:base.y-base.height*(b-1),height:base.height*b})});
- scriptRuntime.objects.set(o.id,base);
+async function performPause(c,o){
+ const base=runtimeValues(o),start=performance.now(),pause=state.assets.find(a=>normName(a.name)===normName(c.character+"."+c.expression+".PAUSE")||normName(a.name)===normName(c.character+"_"+c.expression+"_pause"));
+ if(pause)scriptRuntime.assetOverrides.set(o.id,pause.id);else consoleLine("Linha "+c.line+": frame PAUSE específico não encontrado; usando o sprite atual para a respiração.","warn");
+ await animateFrame(c.duration,p=>{const t=(performance.now()-start)/1000,b=1+Math.sin(t*Math.PI*1.1)*.012;scriptRuntime.objects.set(o.id,{...base,y:base.y-base.height*(b-1),height:base.height*b})});
+ scriptRuntime.assetOverrides.delete(o.id);scriptRuntime.objects.set(o.id,base);
 }
 async function performAsking(c,o){
  const base=runtimeValues(o),ask=state.assets.find(a=>normName(a.name)===normName(c.character+"."+c.expression+".ASK")||normName(a.name)===normName(c.character+"_"+c.expression+"_ask")),pause=state.assets.find(a=>normName(a.name)===normName(c.character+"."+c.expression+".PAUSE")||normName(a.name)===normName(c.character+"_"+c.expression+"_pause"));
@@ -139,7 +140,7 @@ async function executeFGPCommand(c){
   await moveObject(o,{x:c.x,y:c.y,opacity:100},.75,c.style==="squash");return;
  }
  if(c.type==="move"){const o=getExistingCharacter(c.character);if(!o)throw new Error("Personagem '"+c.character+"' ainda não foi criado. Use CHARACTER.POS primeiro.");await moveObject(o,{x:c.x,y:c.y},c.duration,c.style==="squashing");return}
- if(c.type==="performance"){const o=getExistingCharacter(c.character);if(!o)throw new Error("Personagem '"+c.character+"' ainda não foi criado. Use CHARACTER.POS primeiro.");if(c.action==="PAUSA")await performPause(o,c.duration);else await performAsking(c,o)}
+ if(c.type==="performance"){const o=getExistingCharacter(c.character);if(!o)throw new Error("Personagem '"+c.character+"' ainda não foi criado. Use CHARACTER.POS primeiro.");if(c.action==="PAUSA")await performPause(c,o);else await performAsking(c,o)}
 }
 async function runFGPScript(){
  if(scriptRuntime?.running){consoleLine("Já existe uma execução em andamento.","warn");return}
