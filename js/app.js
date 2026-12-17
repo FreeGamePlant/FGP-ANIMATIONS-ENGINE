@@ -142,16 +142,26 @@ async function executeFGPCommand(c){
  if(c.type==="move"){const o=getExistingCharacter(c.character);if(!o)throw new Error("Personagem '"+c.character+"' ainda não foi criado. Use CHARACTER.POS primeiro.");await moveObject(o,{x:c.x,y:c.y},c.duration,c.style==="squashing");return}
  if(c.type==="performance"){const o=getExistingCharacter(c.character);if(!o)throw new Error("Personagem '"+c.character+"' ainda não foi criado. Use CHARACTER.POS primeiro.");if(c.action==="PAUSA")await performPause(c,o);else await performAsking(c,o)}
 }
+
+let recordingRequested=false;
+$("export-mp4").addEventListener("click",()=>{recordingRequested=true;runFGPScript()});
+
 async function runFGPScript(){
  if(scriptRuntime?.running){consoleLine("Já existe uma execução em andamento.","warn");return}
  $("script-console").innerHTML="";
- let commands;try{commands=parseScript($("fgp-code").value)}catch(e){consoleLine(e.message,"error");scriptStatus("ERRO DE SINTAXE");return}
+ let commands;try{commands=parseScript($("fgp-code").value)}catch(e){consoleLine(e.message,"error");markErrorLine(e.message);scriptStatus("ERRO DE SINTAXE");return}
  stop();scriptRuntime={running:true,cancelled:false,objects:new Map(),assetOverrides:new Map(),letterboxAmount:0,fadeAlpha:0};
  state.objects.forEach(o=>{o.visible=true;scriptRuntime.objects.set(o.id,{...o})});
  scriptStatus("EXECUTANDO");consoleLine("Validação concluída: "+commands.length+" instruções reconhecidas.","success");
- try{for(const c of commands){if(scriptRuntime.cancelled)break;try{await executeFGPCommand(c)}catch(e){consoleLine("Linha "+(c.line||"?")+": "+e.message,"error");throw e}}if(!scriptRuntime.cancelled){consoleLine("Execução concluída.","success");scriptStatus("CONCLUÍDO")}}
+ let recorder=null,recordedChunks=[];
+ if(recordingRequested){
+  recordingRequested=false;
+  if(!canvas.captureStream||!window.MediaRecorder||!MediaRecorder.isTypeSupported("video/mp4")){consoleLine("Este navegador não oferece gravação MP4 nativa. Use outro navegador compatível para exportar MP4.","error");}
+  else{try{const stream=canvas.captureStream(30);recorder=new MediaRecorder(stream,{mimeType:"video/mp4"});recorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(recordedChunks,{type:"video/mp4"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fgp-animation.mp4";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);stream.getTracks().forEach(t=>t.stop());consoleLine("MP4 exportado.","success")};recorder.start()}catch(err){consoleLine("Falha ao iniciar MP4: "+err.message,"error");recorder=null}}
+ }
+ try{for(const c of commands){if(scriptRuntime.cancelled)break;try{await executeFGPCommand(c)}catch(e){const message="Linha "+(c.line||"?")+": "+e.message;consoleLine(message,"error");markErrorLine(message);throw e}}if(!scriptRuntime.cancelled){consoleLine("Execução concluída.","success");scriptStatus("CONCLUÍDO")}}
  catch(e){scriptStatus("ERRO DE EXECUÇÃO")}
- if(scriptRuntime){scriptRuntime.running=false;scriptRuntime.objects.clear();scriptRuntime.assetOverrides.clear();scriptRuntime=null;state.objects.forEach(o=>o.visible=true);renderAll()}
+ if(scriptRuntime){scriptRuntime.running=false;scriptRuntime.objects.clear();scriptRuntime.assetOverrides.clear();scriptRuntime=null;state.objects.forEach(o=>o.visible=true);renderAll()}if(recorder&&recorder.state!=="inactive")recorder.stop();
 }
 function stopScript(){if(!scriptRuntime)return;scriptRuntime.cancelled=true;scriptRuntime.objects.clear();scriptRuntime.assetOverrides.clear();scriptRuntime=null;state.objects.forEach(o=>o.visible=true);renderAll();consoleLine("Execução interrompida.","warn");scriptStatus("INTERROMPIDO")}
 $("run-script").addEventListener("click",runFGPScript);
@@ -159,6 +169,35 @@ $("stop-script").addEventListener("click",stopScript);
 $("clear-console").addEventListener("click",()=>{$("script-console").innerHTML=""});
 $("load-example").addEventListener("click",()=>{$("fgp-code").value="CEN.REGION\n\n// Troque Ovynay pelo nome de um sprite importado\nCHARACTER.POS.INSTANT: Ovynay.960.540;\nOvynay.normal.PAUSA: 1.5;\nCHARACTER.MOV.SUAVE: Ovynay.1150.540.1;\nOvynay.normal.ASKING: 2;\n\nCEN.ENDREGION";consoleLine("Exemplo carregado. Ajuste o nome do personagem e as coordenadas.","success")});
 $("fgp-code").addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();const el=e.target,s=el.selectionStart,en=el.selectionEnd;el.setRangeText("  ",s,en,"end")}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runFGPScript()}});
+
+/* Editor: gutter 0..N, realce de linhas com //error e revisão. */
+const codeInput=$("fgp-code"),codeGutter=$("code-gutter"),codeHighlight=$("code-highlight");
+function renderCodeDecorations(){
+ if(!codeInput||!codeGutter||!codeHighlight)return;
+ const lines=codeInput.value.split(/\n/);
+ codeGutter.textContent=lines.map((_,i)=>i).join("\n");
+ codeHighlight.innerHTML=lines.map(line=>{
+  const safe=(line||" ").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return /\/\/error\b/i.test(line)?'<span class="error-line">'+safe+'</span>':'<span class="normal-line">'+safe+'</span>';
+ }).join("\n");
+ codeGutter.scrollTop=codeInput.scrollTop;codeHighlight.scrollTop=codeInput.scrollTop;
+}
+function markErrorLine(message){
+ const match=String(message).match(/Linha\s+(\d+)/i);if(!match)return;
+ const index=Number(match[1])-1,lines=codeInput.value.split(/\n/);
+ if(index<0||index>=lines.length)return;
+ if(!/\/\/error\b/i.test(lines[index]))lines[index]=lines[index].replace(/\s*$/,"")+" //error";
+ codeInput.value=lines.join("\n");renderCodeDecorations();
+}
+codeInput.addEventListener("input",renderCodeDecorations);
+codeInput.addEventListener("scroll",renderCodeDecorations);
+renderCodeDecorations();
+$("validate-code").addEventListener("click",()=>{
+ $("script-console").innerHTML="";
+ try{const commands=parseScript(codeInput.value);consoleLine("Código válido · "+commands.length+" instruções.","success");scriptStatus("SEM ERROS")}
+ catch(e){consoleLine(e.message,"error");markErrorLine(e.message);scriptStatus("ERRO DE SINTAXE")}
+});
+
 let dragState=null;
 canvas.addEventListener("pointerdown",e=>{if(state.playing||scriptRuntime?.running)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height,hit=[...state.objects].reverse().find(o=>x>=o.x&&x<=o.x+o.width&&y>=o.y&&y<=o.y+o.height);state.selectedId=hit?.id||null;renderInspector();renderTimeline();renderScene(state.playhead);if(hit){dragState={id:hit.id,dx:x-hit.x,dy:y-hit.y};canvas.setPointerCapture(e.pointerId)}});
 canvas.addEventListener("pointermove",e=>{if(!dragState||state.playing||scriptRuntime?.running)return;const o=state.objects.find(x=>x.id===dragState.id);if(!o)return;const r=canvas.getBoundingClientRect();o.x=Math.round((e.clientX-r.left)*canvas.width/r.width-dragState.dx);o.y=Math.round((e.clientY-r.top)*canvas.height/r.height-dragState.dy);$("object-x").value=o.x;$("object-y").value=o.y;renderScene(state.playhead)});
