@@ -121,13 +121,13 @@ async function moveObject(o,target,duration,squash=false){
 }
 async function performPause(c,o){
  const base=runtimeValues(o),start=performance.now(),pause=findCharacterFrame(c.character,c.expression,"PAUSE");
- if(pause)scriptRuntime.assetOverrides.set(o.id,pause.id);else consoleLine("Linha "+c.line+": frame PAUSE específico não encontrado; usando o sprite atual para a respiração.","warn");
+ if(pause)scriptRuntime.assetOverrides.set(o.id,pause.id);
  await animateFrame(c.duration,p=>{const t=(performance.now()-start)/1000,b=1+Math.sin(t*Math.PI*1.1)*.012;scriptRuntime.objects.set(o.id,{...base,y:base.y-base.height*(b-1),height:base.height*b})});
  scriptRuntime.assetOverrides.delete(o.id);scriptRuntime.objects.set(o.id,base);
 }
 async function performAsking(c,o){
  const base=runtimeValues(o),ask=findCharacterFrame(c.character,c.expression,"ASK"),pause=findCharacterFrame(c.character,c.expression,"PAUSE");
- if(!ask||!pause)consoleLine("Linha "+c.line+": frames ASK/PAUSE não encontrados; usando o sprite atual com Squash and Stretch.","warn");
+ 
  const start=performance.now();
  await animateFrame(c.duration,p=>{const t=(performance.now()-start)/1000,pulse=Math.sin(t*Math.PI*8),frame=(Math.floor(t*4)%2===0?ask:pause);if(frame)scriptRuntime.assetOverrides.set(o.id,frame.id);scriptRuntime.objects.set(o.id,{...base,width:base.width*(1+pulse*.025),height:base.height*(1-pulse*.018),y:base.y+base.height*pulse*.009})});
  scriptRuntime.assetOverrides.delete(o.id);scriptRuntime.objects.set(o.id,base);
