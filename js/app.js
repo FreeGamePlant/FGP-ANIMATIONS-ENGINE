@@ -102,7 +102,7 @@ function validateCharacterAssets(commands){
  }
  return warnings;
 }
-function findCharacterBase(name,expression="normal"){const n=normName(name),e=normName(expression),candidates=[n,n+e];return state.assets.find(a=>a.type==="character"&&candidates.includes(normName(a.name)))||state.assets.find(a=>a.type==="character"&&normName(a.name).startsWith(n)&&!/(ask|pause)$/.test(normName(a.name)));}
+function findCharacterBase(name,expression="normal"){const n=normName(name),e=normName(expression),candidates=[n,n+e];return state.assets.find(a=>a.type==="character"&&candidates.includes(normName(a.name)));}
 function findCharacterFrame(name,expression,frame){const candidates=[normName(name+"."+expression+"."+frame),normName(name+"_"+expression+"_"+frame),normName(name+"."+frame),normName(name+"_"+frame)];return state.assets.find(a=>a.type==="character"&&candidates.includes(normName(a.name)));}
 function spawnCharacter(name,x,y,direction,expression="normal",entrance=false){const asset=findCharacterBase(name,expression);if(!asset)throw new Error("Sprite-base de '"+name+"' não encontrado. Importe um arquivo chamado "+name+" ou "+name+"."+expression+".");const scale=Math.min(state.width*.34/asset.width,state.height*.72/asset.height,1),w=Math.round(asset.width*scale),h=Math.round(asset.height*scale);let sx=x;if(entrance&&direction==="ESC")sx=-w-8;else if(entrance&&direction==="DIR")sx=state.width+8;const o={id:uid(),assetId:asset.id,name,characterKey:name,expression,facing:entrance?(direction==="ESC"?"DIR":"ESC"):(direction||"DIR"),x:sx,y,width:w,height:h,rotation:0,opacity:100,layer:"character",visible:true};state.objects.push(o);return o}
 function runtimeValues(o){return {...o,...(scriptRuntime?.objects.get(o.id)||{})}}
