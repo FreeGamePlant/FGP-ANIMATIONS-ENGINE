@@ -8,6 +8,7 @@
   <title>FGP ANIMATIONS Engine · v0.1.0</title>
   <link rel="stylesheet" href="css/styles.css">
   <script src="js/app.js" defer></script>
+  <script src="js/fgp-anim.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -63,7 +64,7 @@
         </aside>
 
         <section class="panel stage-panel">
-          <div class="panel-heading stage-heading"><div><p class="eyebrow">SCENE COMPOSER</p><h2>Palco de animação</h2></div><div class="stage-tools"><select id="aspect-ratio" aria-label="Proporção da cena"><option value="16:9">16:9 · Paisagem</option><option value="9:16">9:16 · Vertical</option><option value="1:1">1:1 · Quadrado</option><option value="4:3">4:3 · Clássico</option></select><button class="icon-button" id="fit-stage" type="button" title="Ajustar palco">⌗</button></div></div>
+          <div class="panel-heading stage-heading"><div><p class="eyebrow">SCENE COMPOSER</p><h2>Palco de animação</h2></div><div class="stage-tools"><select id="aspect-ratio" aria-label="Proporção da cena"><option value="16:9">16:9 · Paisagem</option><option value="9:16">9:16 · Vertical</option></select><button class="icon-button" id="fit-stage" type="button" title="Ajustar palco">⌗</button></div></div>
           <div class="stage-viewport" id="stage-viewport">
             <div class="stage-frame ratio-16-9" id="stage-frame">
               <canvas id="scene-canvas" width="1920" height="1080" aria-label="Palco da cena"></canvas>
@@ -92,6 +93,19 @@
             <div class="inspector-actions"><button class="button button-quiet" id="duplicate-object" type="button">Duplicar</button><button class="button button-danger" id="delete-object" type="button">Excluir objeto</button></div>
           </div>
         </aside>
+      </section>
+
+      <section class="panel codespace-panel">
+        <div class="panel-heading"><div><p class="eyebrow">FGP ANIM! LANGUAGE</p><h2>CodeSpace</h2></div><span class="panel-index">03</span></div>
+        <p class="codespace-description">Escreva o roteiro da animação usando a linguagem própria FGP ANIM!. Os comandos são interpretados na ordem em que aparecem.</p>
+        <div class="codespace-toolbar">
+          <span class="language-chip">FGP ANIM! · .fgpanim</span>
+          <div><button class="button button-quiet button-small" id="validate-code" type="button">✓ Validar</button><button class="button button-primary button-small" id="run-code" type="button">▶ Executar código</button></div>
+        </div>
+        <label class="sr-only" for="fgp-code">Código FGP ANIM</label>
+        <textarea id="fgp-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="CEN.REGION&#10;&#10;CHARACTER.POS.INSTANT: Ovynay.960.700;&#10;Ovynay.Normal.PAUSA: 2;&#10;&#10;CEN.ENDREGION"></textarea>
+        <div class="code-output" id="code-output" role="status" aria-live="polite"><span class="output-idle">Aguardando código para validar ou executar.</span></div>
+        <div class="code-help"><strong>Comandos reconhecidos:</strong> ASKING, PAUSA, TRANSITION.REP, TRANSITION.SUAVE, TRANSITION.FADES, CEN.LATTERBOX, CHARACTER.POS e CHARACTER.MOV.</div>
       </section>
 
       <section class="panel timeline-panel">
