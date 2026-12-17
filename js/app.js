@@ -180,7 +180,7 @@ function renderCodeDecorations(){
   const safe=(line||" ").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   return /\/\/error\b/i.test(line)?'<span class="error-line">'+safe+'</span>':'<span class="normal-line">'+safe+'</span>';
  }).join("\n");
- codeGutter.scrollTop=codeInput.scrollTop;codeHighlight.scrollTop=codeInput.scrollTop;
+ codeGutter.scrollTop=codeInput.scrollTop;codeHighlight.scrollTop=codeInput.scrollTop;codeHighlight.scrollLeft=codeInput.scrollLeft;
 }
 function markErrorLine(message){
  const match=String(message).match(/Linha\s+(\d+)/i);if(!match)return;
