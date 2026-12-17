@@ -1,38 +1,63 @@
 # FGP ANIMATIONS Engine
 
-**Versão inicial: v0.1.0**
+Estúdio geral de animação da Free Game Plant. O projeto é independente das engines especializadas SIU2D e TLOA.
 
-A FGP ANIMATIONS Engine é o estúdio geral de criação de cenas e animações da Free Game Plant. Diferentemente das engines especializadas, ela foi concebida para atender diferentes universos, estilos gráficos e formatos de produção.
+## Estado atual
 
-## Estrutura inicial
+- Editor visual com palco 16:9 e 9:16.
+- Importação de sprites e cenários em PNG, JPG e WEBP.
+- CodeSpace para escrever, validar e executar comandos FGP ANIM!.
+- Parser com validação de sintaxe, regiões de cena e sequência temporal em cascata.
+- Prévia atualmente aplicada: criação/posicionamento instantâneo, entradas suaves e movimentos suaves com keyframes.
+- Código FGP ANIM! salvo dentro do arquivo de projeto `.fgpa`.
 
-- `index.html` — interface do estúdio.
-- `css/styles.css` — identidade visual e layout responsivo.
-- `js/app.js` — biblioteca de assets, composição de cenas, propriedades, timeline e projetos.
+## CodeSpace
 
-## Recursos desta primeira versão
+O código é interpretado linha a linha. Comentários iniciados por `//` são ignorados.
 
-- Importação de personagens e cenários em PNG, JPG e WEBP.
-- Composição de cena em Canvas.
-- Palcos 16:9, 9:16, 1:1 e 4:3.
-- Posicionamento, escala, rotação, opacidade e organização por camadas.
-- Seleção, duplicação e remoção de objetos.
-- Timeline inicial com quadros-chave e interpolação de posição, tamanho, rotação e opacidade.
-- Pré-visualização da animação.
-- Exportação de imagem PNG.
-- Salvar e abrir projetos no formato JSON com extensão `.fgpa`.
+Comandos reconhecidos pelo parser:
+
+```text
+CEN.REGION
+CEN.ENDREGION
+CEN.LATTERBOX.INIT
+CEN.LATTERBOX.EXIT
+
+[Character].[Expression].ASKING: Seconds;
+[Character].[Expression].PAUSA: Seconds;
+
+TRANSITION.REP.ESC: Seconds;
+TRANSITION.REP.DIR: Seconds;
+TRANSITION.REP.CIM: Seconds;
+TRANSITION.REP.BAI: Seconds;
+TRANSITION.SUAVE: Seconds;
+TRANSITION.FADES: Seconds;
+
+CHARACTER.POS.INSTANT: Character.X.Y;
+CHARACTER.POS.INSTANT: Character.X.Y.DIR;
+CHARACTER.POS.INSTANT: Character.X.Y.ESC;
+CHARACTER.POS.SUAVE.ESC: Character.X.Y;
+CHARACTER.POS.SUAVE.DIR: Character.X.Y;
+CHARACTER.POS.SQUASH.ESC: Character.X.Y;
+CHARACTER.POS.SQUASH.DIR: Character.X.Y;
+
+CHARACTER.MOV.SUAVE: Character.X.Y.Seconds;
+CHARACTER.MOV.SQUASHING: Character.X.Y.Seconds;
+```
+
+Para criar um personagem pelo código, importe primeiro um sprite para a biblioteca com o mesmo nome usado em `Character`. Exemplo: para `CHARACTER.POS.INSTANT: Ovynay.960.700;`, importe um sprite chamado `Ovynay`.
+
+## Limitações conhecidas desta versão
+
+O parser reconhece ASKING/PAUSA, transições e Letterbox, e inclui suas durações na sequência. A renderização visual desses efeitos ainda não está concluída. A prévia de movimentos suaves e posicionamento já é aplicada; o efeito visual de Squash and Stretch ainda precisa ser conectado ao renderer. Os formatos de exportação de vídeo e renderização MP4 também ainda não estão implementados.
 
 ## Executar
 
-A engine é estática e pode ser executada pelo GitHub Pages ou por um servidor HTTP local. Não requer dependências externas nesta etapa.
+Abra `index.html` em um navegador moderno ou publique o repositório com GitHub Pages. O editor usa APIs locais do navegador para importar arquivos e salvar projetos.
 
-## Arquitetura planejada
+## Estrutura
 
-1. **Scene System** — cenas, dimensões, cenários e composição.
-2. **Asset System** — sprites, expressões, fundos e recursos.
-3. **Character System** — personagens, estados visuais e expressões.
-4. **Animation System** — propriedades animáveis, keyframes, curvas e interpolação.
-5. **Timeline System** — trilhas, eventos, duração e sincronização.
-6. **Render System** — prévia e exportação audiovisual.
-
-A SIU2D Animations Engine permanece um projeto separado e não é modificada por este repositório.
+- `index.html` — interface do editor e CodeSpace.
+- `css/styles.css` — interface e estilos.
+- `js/app.js` — estado do projeto, palco, timeline e integração do editor.
+- `js/fgp-anim.js` — parser da linguagem FGP ANIM!.
