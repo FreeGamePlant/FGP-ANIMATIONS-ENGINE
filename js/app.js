@@ -186,14 +186,14 @@ async function runFGPScript(){
  stop();scriptRuntime={running:true,cancelled:false,objects:new Map(),assetOverrides:new Map(),letterboxAmount:0,fadeAlpha:0,sceneIndex:0,pendingSceneTransition:null,sceneTemplates:state.objects.map(o=>({...o}))};
  state.objects.forEach(o=>{o.visible=true;scriptRuntime.objects.set(o.id,{...o})});
  scriptStatus("EXECUTANDO");consoleLine("Validação concluída: "+commands.length+" instruções reconhecidas.","success");
- let recorder=null,recordedChunks=[];
+ const activeRuntime=scriptRuntime;let recorder=null,recordedChunks=[];
  if(recordingRequested){
   recordingRequested=false;
   if(!canvas.captureStream||!window.MediaRecorder||!MediaRecorder.isTypeSupported("video/mp4")){consoleLine("Este navegador não oferece gravação MP4 nativa. Use outro navegador compatível para exportar MP4.","error");}
-  else{try{const stream=canvas.captureStream(30);recorder=new MediaRecorder(stream,{mimeType:"video/mp4"});recorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(recordedChunks,{type:"video/mp4"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fgp-animation.mp4";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);stream.getTracks().forEach(t=>t.stop());consoleLine("MP4 exportado.","success")};recorder.start()}catch(err){consoleLine("Falha ao iniciar MP4: "+err.message,"error");recorder=null}}
+  else{try{const stream=canvas.captureStream(30);recorder=new MediaRecorder(stream,{mimeType:"video/mp4",videoBitsPerSecond:Math.max(2500000,Math.round(canvas.width*canvas.height*4))});recorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};recorder.onerror=()=>{activeRuntime.failed=true;consoleLine("Falha durante a gravação MP4.","error")};recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(activeRuntime.cancelled||activeRuntime.failed){consoleLine("Arquivo MP4 descartado porque a execução foi interrompida ou falhou.","warn");return}const blob=new Blob(recordedChunks,{type:"video/mp4"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fgp-animation.mp4";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);consoleLine("MP4 exportado.","success")};recorder.start()}catch(err){consoleLine("Falha ao iniciar MP4: "+err.message,"error");recorder=null}}
  }
- const activeRuntime=scriptRuntime;try{for(const c of commands){if(activeRuntime.cancelled)break;try{await executeFGPCommand(c)}catch(e){const message="Linha "+(c.line||"?")+": "+e.message;consoleLine(message,"error");markErrorLine(message);throw e}}if(!activeRuntime.cancelled){consoleLine("Execução concluída.","success");scriptStatus("CONCLUÍDO")}}
- catch(e){scriptStatus("ERRO DE EXECUÇÃO")}
+ try{for(const c of commands){if(activeRuntime.cancelled)break;try{await executeFGPCommand(c)}catch(e){const message="Linha "+(c.line||"?")+": "+e.message;consoleLine(message,"error");markErrorLine(message);throw e}}if(!activeRuntime.cancelled){consoleLine("Execução concluída.","success");scriptStatus("CONCLUÍDO")}}
+ catch(e){activeRuntime.failed=true;scriptStatus("ERRO DE EXECUÇÃO")}
  if(scriptRuntime){scriptRuntime.running=false;scriptRuntime.objects.clear();scriptRuntime.assetOverrides.clear();scriptRuntime=null;state.objects.forEach(o=>o.visible=true);renderAll()}if(recorder&&recorder.state!=="inactive")recorder.stop();
 }
 function stopScript(){if(!scriptRuntime)return;scriptRuntime.cancelled=true;scriptRuntime.objects.clear();scriptRuntime.assetOverrides.clear();scriptRuntime=null;state.objects.forEach(o=>o.visible=true);renderAll();consoleLine("Execução interrompida.","warn");scriptStatus("INTERROMPIDO")}
