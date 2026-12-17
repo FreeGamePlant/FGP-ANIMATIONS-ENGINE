@@ -54,14 +54,15 @@ let scriptRuntime=null;
 const normName=s=>String(s).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 function consoleLine(message,type="info"){const el=$("script-console"),line=document.createElement("div");line.className="console-line "+type;line.textContent=message;el.append(line);el.scrollTop=el.scrollHeight}
 function parseScript(source){
- const lines=source.split(/\r?\n/),commands=[];let inside=false,regions=0;
+ const lines=source.split(/\r?\n/),commands=[];let inside=false,regions=0,letterbox=false;
  for(let i=0;i<lines.length;i++){
   const line=lines[i].replace(/\/\/.*$/,"").trim();if(!line)continue;
   const error=message=>{throw new Error("Linha "+(i+1)+": "+message+" ["+line+"]")};
   if(/^CEN\.REGION$/i.test(line)){if(inside)error("CEN.REGION não pode ser aninhado.");inside=true;regions++;commands.push({type:"region-start",line:i+1});continue}
   if(/^CEN\.ENDREGION$/i.test(line)){if(!inside)error("CEN.ENDREGION sem CEN.REGION correspondente.");inside=false;commands.push({type:"region-end",line:i+1});continue}
-  if(/^CEN\.LATTERBOX\.INIT$/i.test(line)){commands.push({type:"letterbox-in",line:i+1});continue}
-  if(/^CEN\.LATTERBOX\.EXIT$/i.test(line)){commands.push({type:"letterbox-out",line:i+1});continue}
+  if(/^CEN\.LATTERBOX\.INIT$/i.test(line)){if(letterbox)error("Letterbox já está ativo.");letterbox=true;commands.push({type:"letterbox-in",line:i+1});continue}
+  if(/^CEN\.LATTERBOX\.EXIT$/i.test(line)){if(!letterbox)error("CEN.LATTERBOX.EXIT sem CEN.LATTERBOX.INIT.");letterbox=false;commands.push({type:"letterbox-out",line:i+1});continue}
+  if(!inside)error("Comandos de animação devem estar dentro de CEN.REGION / CEN.ENDREGION.");
   let m=line.match(/^TRANSITION\.REP\.(ESC|DIR|CIM|BAI)\s*:\s*(\d+(?:\.\d+)?)\s*;?$/i);
   if(m){commands.push({type:"transition",mode:"rep",direction:m[1].toUpperCase(),duration:Number(m[2]),line:i+1});continue}
   m=line.match(/^TRANSITION\.(SUAVE|FADES)\s*:\s*(\d+(?:\.\d+)?)\s*;?$/i);
@@ -77,11 +78,29 @@ function parseScript(source){
   error("Comando não reconhecido ou sintaxe inválida.");
  }
  if(inside)throw new Error("Linha "+lines.length+": CEN.REGION sem CEN.ENDREGION correspondente.");
+ if(letterbox)throw new Error("Linha "+lines.length+": CEN.LATTERBOX.INIT sem CEN.LATTERBOX.EXIT correspondente.");
  if(!regions)throw new Error("Linha 0: Adicione pelo menos uma região CEN.REGION / CEN.ENDREGION.");
  commands.forEach(c=>{if(c.duration!==undefined&&(!Number.isFinite(c.duration)||c.duration<=0))throw new Error("Linha "+c.line+": duração deve ser maior que zero.")});
  return commands;
 }
 function getExistingCharacter(name){return state.objects.find(o=>o.layer==="character"&&normName(o.characterKey||o.name)===normName(name))}
+function validateCharacterAssets(commands){
+ const declared=new Set(state.objects.filter(o=>o.layer==="character").map(o=>normName(o.characterKey||o.name))),warnings=[];
+ for(const c of commands){
+  if(c.type==="position"||c.type==="move"||c.type==="performance"){
+   const key=normName(c.character);
+   if(c.type==="position"){
+    if(!findCharacterBase(c.character))throw new Error("Linha "+c.line+": sprite-base de '"+c.character+"' não encontrado. Importe o sprite antes de executar.");
+    declared.add(key);
+   }else if(!declared.has(key))throw new Error("Linha "+c.line+": personagem '"+c.character+"' ainda não foi criado. Use CHARACTER.POS primeiro.");
+   if(c.type==="performance"){
+    if(!findCharacterFrame(c.character,c.expression,"ASK"))warnings.push("Linha "+c.line+": frame ASK de "+c.character+"."+c.expression+" ausente; será usado o sprite-base.");
+    if(!findCharacterFrame(c.character,c.expression,"PAUSE"))warnings.push("Linha "+c.line+": frame PAUSE de "+c.character+"."+c.expression+" ausente; será usado o sprite-base.");
+   }
+  }
+ }
+ return warnings;
+}
 function findCharacterBase(name,expression="normal"){const n=normName(name),e=normName(expression),candidates=[n,n+e];return state.assets.find(a=>a.type==="character"&&candidates.includes(normName(a.name)))||state.assets.find(a=>a.type==="character"&&normName(a.name).startsWith(n)&&!/(ask|pause)$/.test(normName(a.name)));}
 function findCharacterFrame(name,expression,frame){const candidates=[normName(name+"."+expression+"."+frame),normName(name+"_"+expression+"_"+frame),normName(name+"."+frame),normName(name+"_"+frame)];return state.assets.find(a=>a.type==="character"&&candidates.includes(normName(a.name)));}
 function spawnCharacter(name,x,y,direction,expression="normal"){const asset=findCharacterBase(name,expression);if(!asset)throw new Error("Sprite-base de '"+name+"' não encontrado. Importe um arquivo chamado "+name+" ou "+name+"."+expression+".");const scale=Math.min(state.width*.34/asset.width,state.height*.72/asset.height,1),w=Math.round(asset.width*scale),h=Math.round(asset.height*scale);let sx=x;if(direction==="ESC")sx=-w-8;else if(direction==="DIR")sx=state.width+8;const o={id:uid(),assetId:asset.id,name,characterKey:name,expression,x:sx,y,width:w,height:h,rotation:0,opacity:100,layer:"character",visible:true};state.objects.push(o);return o}
@@ -96,7 +115,7 @@ async function animateFrame(duration,callback){
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 async function moveObject(o,target,duration,squash=false){
  const from=runtimeValues(o),keys=["x","y","width","height","opacity"];
- await animateFrame(duration,p=>{const q=ease(p),v={...from};keys.forEach(k=>{if(target[k]!==undefined)v[k]=from[k]+(target[k]-from[k])*q});if(squash){const pulse=Math.sin(p*Math.PI);v.width*=1+.11*pulse;v.height*=1-.085*pulse}scriptRuntime.objects.set(o.id,v)});
+ await animateFrame(duration,p=>{const q=ease(p),v={...from};keys.forEach(k=>{if(target[k]!==undefined)v[k]=from[k]+(target[k]-from[k])*q});if(squash){const pulse=Math.sin(p*Math.PI),sx=1+.13*pulse,sy=1-.10*pulse;v.width*=sx;v.height*=sy;v.x-=from.width*(sx-1)/2;v.y-=from.height*(sy-1)/2}scriptRuntime.objects.set(o.id,v)});
  scriptRuntime.objects.set(o.id,{...from,...target});renderScene(state.playhead);
 }
 async function performPause(c,o){
@@ -158,7 +177,7 @@ $("export-mp4").addEventListener("click",()=>{recordingRequested=true;runFGPScri
 async function runFGPScript(){
  if(scriptRuntime?.running){recordingRequested=false;consoleLine("Já existe uma execução em andamento.","warn");return}
  $("script-console").innerHTML="";
- let commands;try{commands=parseScript($("fgp-code").value)}catch(e){recordingRequested=false;consoleLine(e.message,"error");markErrorLine(e.message);scriptStatus("ERRO DE SINTAXE");return}
+ let commands;try{commands=parseScript($("fgp-code").value);validateCharacterAssets(commands)}catch(e){recordingRequested=false;consoleLine(e.message,"error");markErrorLine(e.message);scriptStatus("ERRO DE SINTAXE");return}
  stop();scriptRuntime={running:true,cancelled:false,objects:new Map(),assetOverrides:new Map(),letterboxAmount:0,fadeAlpha:0,sceneIndex:0,pendingSceneTransition:null};
  state.objects.forEach(o=>{o.visible=true;scriptRuntime.objects.set(o.id,{...o})});
  scriptStatus("EXECUTANDO");consoleLine("Validação concluída: "+commands.length+" instruções reconhecidas.","success");
@@ -203,7 +222,7 @@ codeInput.addEventListener("scroll",renderCodeDecorations);
 renderCodeDecorations();
 $("validate-code").addEventListener("click",()=>{
  $("script-console").innerHTML="";
- try{const commands=parseScript(codeInput.value);consoleLine("Código válido · "+commands.length+" instruções.","success");scriptStatus("SEM ERROS")}
+ try{const commands=parseScript(codeInput.value),warnings=validateCharacterAssets(commands);consoleLine("Código válido · "+commands.length+" instruções.","success");warnings.forEach(w=>consoleLine(w,"warn"));scriptStatus(warnings.length?"VALIDADO COM AVISOS":"SEM ERROS")}
  catch(e){consoleLine(e.message,"error");markErrorLine(e.message);scriptStatus("ERRO DE SINTAXE")}
 });
 
