@@ -76,8 +76,8 @@ function parseScript(source){
   if(m){commands.push({type:"performance",character:m[1],expression:m[2],action:m[3].toUpperCase(),duration:+m[4],line:i+1});continue}
   error("Comando não reconhecido ou sintaxe inválida.");
  }
- if(inside)throw new Error("CEN.REGION sem CEN.ENDREGION correspondente.");
- if(!regions)throw new Error("Adicione pelo menos uma região CEN.REGION / CEN.ENDREGION.");
+ if(inside)throw new Error("Linha "+lines.length+": CEN.REGION sem CEN.ENDREGION correspondente.");
+ if(!regions)throw new Error("Linha 0: Adicione pelo menos uma região CEN.REGION / CEN.ENDREGION.");
  commands.forEach(c=>{if(c.duration!==undefined&&(!Number.isFinite(c.duration)||c.duration<=0))throw new Error("Linha "+c.line+": duração deve ser maior que zero.")});
  return commands;
 }
@@ -147,7 +147,7 @@ let recordingRequested=false;
 $("export-mp4").addEventListener("click",()=>{recordingRequested=true;runFGPScript()});
 
 async function runFGPScript(){
- if(scriptRuntime?.running){consoleLine("Já existe uma execução em andamento.","warn");return}
+ if(scriptRuntime?.running){recordingRequested=false;consoleLine("Já existe uma execução em andamento.","warn");return}
  $("script-console").innerHTML="";
  let commands;try{commands=parseScript($("fgp-code").value)}catch(e){recordingRequested=false;consoleLine(e.message,"error");markErrorLine(e.message);scriptStatus("ERRO DE SINTAXE");return}
  stop();scriptRuntime={running:true,cancelled:false,objects:new Map(),assetOverrides:new Map(),letterboxAmount:0,fadeAlpha:0};
