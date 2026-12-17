@@ -132,7 +132,7 @@ async function performAsking(c,o){
  await animateFrame(c.duration,p=>{const t=(performance.now()-start)/1000,pulse=Math.sin(t*Math.PI*8),frame=(Math.floor(t*4)%2===0?ask:pause);if(frame)scriptRuntime.assetOverrides.set(o.id,frame.id);scriptRuntime.objects.set(o.id,{...base,width:base.width*(1+pulse*.025),height:base.height*(1-pulse*.018),y:base.y+base.height*pulse*.009})});
  scriptRuntime.assetOverrides.delete(o.id);scriptRuntime.objects.set(o.id,base);
 }
-function startSceneEntry(pending){if(!pending||pending.mode==="fades")return;const vectors={ESC:[state.width,0],DIR:[-state.width,0],CIM:[0,state.height],BAI:[0,-state.height]},vector=pending.mode==="rep"?vectors[pending.direction]||[0,0]:[0,0],runtime=scriptRuntime;runtime.sceneEntry={start:performance.now(),duration:Math.max(.12,pending.duration||.5),vector};const tick=()=>{if(scriptRuntime!==runtime||runtime.cancelled)return;renderScene(state.playhead);if(runtime.sceneEntry)requestAnimationFrame(tick)};requestAnimationFrame(tick);}
+function startSceneEntry(pending){if(!pending||pending.mode==="fades")return Promise.resolve();const vectors={ESC:[state.width,0],DIR:[-state.width,0],CIM:[0,state.height],BAI:[0,-state.height]},vector=pending.mode==="rep"?vectors[pending.direction]||[0,0]:[0,0],runtime=scriptRuntime,start=performance.now(),duration=Math.max(.12,pending.duration||.5);runtime.sceneEntry={start,duration,vector};return new Promise(resolve=>{const tick=()=>{if(scriptRuntime!==runtime||runtime.cancelled){runtime.sceneEntry=null;resolve();return}if(performance.now()-start>=duration*1000){runtime.sceneEntry=null;renderScene(state.playhead);resolve();return}renderScene(state.playhead);requestAnimationFrame(tick)};requestAnimationFrame(tick)});}
 async function performTransition(c){
  const objects=state.objects.filter(o=>o.visible),bases=objects.map(o=>[o,runtimeValues(o)]);
  if(c.mode==="rep"){
@@ -158,10 +158,10 @@ async function executeFGPCommand(c){
   state.selectedId=null;scriptRuntime.objects.clear();scriptRuntime.assetOverrides.clear();
   const pending=scriptRuntime.pendingSceneTransition;scriptRuntime.pendingSceneTransition=null;
   if(pending?.mode==="fades"){scriptRuntime.fadeAlpha=1;await animateFrame(Math.max(.12,pending.duration/2),p=>scriptRuntime.fadeAlpha=1-p);scriptRuntime.fadeAlpha=0;}
-  else if(pending)startSceneEntry(pending);
+  else if(pending)scriptRuntime.sceneEntryPromise=startSceneEntry(pending);
   consoleLine("CENA "+sceneNo+" iniciada (linha "+c.line+").","info");renderScene(state.playhead);return;
  }
- if(c.type==="region-end"){consoleLine("CENA "+scriptRuntime.sceneIndex+" finalizada (linha "+c.line+").","info");return}
+ if(c.type==="region-end"){if(scriptRuntime.sceneEntryPromise){await scriptRuntime.sceneEntryPromise;scriptRuntime.sceneEntryPromise=null;}consoleLine("CENA "+scriptRuntime.sceneIndex+" finalizada (linha "+c.line+").","info");return}
  if(c.type==="letterbox-in"){await animateFrame(.35,p=>scriptRuntime.letterboxAmount=p);return}
  if(c.type==="letterbox-out"){await animateFrame(.35,p=>scriptRuntime.letterboxAmount=1-p);scriptRuntime.letterboxAmount=0;return}
  if(c.type==="transition"){consoleLine("Transição "+c.mode.toUpperCase()+(c.direction?"."+c.direction:"")+" · "+c.duration+"s");await performTransition(c);return}
