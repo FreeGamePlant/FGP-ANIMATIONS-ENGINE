@@ -149,7 +149,7 @@ $("export-mp4").addEventListener("click",()=>{recordingRequested=true;runFGPScri
 async function runFGPScript(){
  if(scriptRuntime?.running){consoleLine("Já existe uma execução em andamento.","warn");return}
  $("script-console").innerHTML="";
- let commands;try{commands=parseScript($("fgp-code").value)}catch(e){consoleLine(e.message,"error");markErrorLine(e.message);scriptStatus("ERRO DE SINTAXE");return}
+ let commands;try{commands=parseScript($("fgp-code").value)}catch(e){recordingRequested=false;consoleLine(e.message,"error");markErrorLine(e.message);scriptStatus("ERRO DE SINTAXE");return}
  stop();scriptRuntime={running:true,cancelled:false,objects:new Map(),assetOverrides:new Map(),letterboxAmount:0,fadeAlpha:0};
  state.objects.forEach(o=>{o.visible=true;scriptRuntime.objects.set(o.id,{...o})});
  scriptStatus("EXECUTANDO");consoleLine("Validação concluída: "+commands.length+" instruções reconhecidas.","success");
