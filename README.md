@@ -1,68 +1,32 @@
-# FGP ANIMATIONS Engine
+# FGP ANIMATIONS ENGINE
 
-**Versão: v0.2.0 — FGP ANIM! Code Workspace**
+**v0.3.0 — Minimal Code Workspace**
 
-A FGP ANIMATIONS Engine é o estúdio geral de criação de cenas e animações da Free Game Plant. A produção é orientada pela linguagem própria FGP ANIM!, escrita no Codespace integrado à prévia visual.
+Editor FGP ANIM! com prévia visual ao lado.
 
-## Formatos de vídeo
-- 16:9 — horizontal.
-- 9:16 — vertical.
+## Interface
+- Editor de código com numeração de linhas iniciada em 0.
+- Revisão de sintaxe e console.
+- Linhas marcadas com //error recebem destaque vermelho.
+- Erros detectados pelo motor adicionam //error à linha correspondente.
+- Prévia da animação no Canvas.
+- Importação de sprites, salvar/abrir projeto e formatos 16:9 / 9:16.
+- Botão de exportação MP4 usando MediaRecorder quando o navegador oferece suporte nativo a video/mp4. Navegadores sem esse suporte exibem um aviso; nenhum arquivo WebM é renomeado como MP4.
 
-## Interface e recursos
-- Biblioteca para importar sprites de personagens e imagens de cenário (PNG, JPG e WEBP).
-- Palco Canvas com seleção, posicionamento, arraste e propriedades dos objetos.
-- Projetos locais .fgpa, com assets incorporados no arquivo.
-- Codespace FGP ANIM! com console de validação e execução.
-- Execução sequencial em cascata: cada evento temporizado termina antes do próximo começar.
-- Interpretação de regiões de cena, posicionamento, entradas, movimentos, fala/pausa, transições e Letterbox.
-- Prévia visual em tempo real e interrupção de execução.
+## FGP ANIM!
 
-## Exemplo FGP ANIM!
+    CEN.REGION
+    CHARACTER.POS.INSTANT: Ovynay.960.540;
+    Ovynay.normal.PAUSA: 2;
+    CEN.ENDREGION
 
-```text
-CEN.REGION
+Comandos reconhecidos: ASKING, PAUSA, TRANSITION.REP, TRANSITION.SUAVE, TRANSITION.FADES, CEN.LATTERBOX, CHARACTER.POS e CHARACTER.MOV.
 
-CHARACTER.POS.INSTANT: Ovynay.960.540;
-Ovynay.normal.PAUSA: 1.5;
-CHARACTER.MOV.SUAVE: Ovynay.1150.540.1;
-Ovynay.normal.ASKING: 2;
+## Sistemas em evolução
+1. Character System — associação de personagens e sprites ASK/PAUSE.
+2. Animation Renderer — respiração, Squash and Stretch e entradas.
+3. Scene System — cenas e transições.
+4. Cinematic Effects — Letterbox e Fades.
+5. Video Renderer — exportação de vídeo.
 
-CEN.ENDREGION
-```
-
-## Comandos reconhecidos
-- [Character].[Expression].ASKING: Seconds;
-- [Character].[Expression].PAUSA: Seconds;
-- TRANSITION.REP.ESC/DIR/CIM/BAI: Seconds;
-- TRANSITION.SUAVE: Seconds;
-- TRANSITION.FADES: Seconds;
-- CEN.LATTERBOX.INIT e CEN.LATTERBOX.EXIT;
-- CHARACTER.MOV.SQUASHING/SUAVE: Character.x.y.seconds;
-- CHARACTER.POS.INSTANT: Character.x.y[.DIR/.ESC];
-- CHARACTER.POS.SUAVE/SQUASH.ESC/DIR: Character.x.y;
-- CEN.REGION e CEN.ENDREGION.
-
-## Regras e observações
-- X/Y são coordenadas em pixels do palco atual.
-- O personagem precisa ter um sprite importado na Biblioteca; o nome do asset deve corresponder ao nome usado no código.
-- Para alternar quadros de fala específicos, importe assets nomeados Character.Expression.ASK e Character.Expression.PAUSE (ou Character_Expression_ask e Character_Expression_pause). Sem esses quadros, ASKING usa o sprite atual com Squash and Stretch e registra um aviso no console.
-- POS.INSTANT cria o personagem se ainda não existir; a continuação opcional .DIR/.ESC é rejeitada quando o personagem já está criado.
-- POS.SUAVE e POS.SQUASH fazem a entrada pela direção indicada quando o personagem ainda não existe; se já existir, animam do ponto atual até o destino.
-- A execução é sequencial. Comandos de movimento/fala/pausa aguardam o fim da duração antes de avançar.
-- As transições movimentam ou ocultam os objetos já existentes; a próxima região deve posicionar os elementos da cena seguinte.
-
-## Limitações conhecidas
-- Ainda não existe sistema formal de bibliotecas de expressões por personagem; ASK/PAUSE são encontrados pelo padrão de nome documentado acima.
-- A transição opera sobre os objetos existentes no palco. Ainda não há comando dedicado para selecionar/carregar automaticamente outro cenário de fundo.
-- Não há exportação MP4 nesta versão.
-- A sintaxe ainda não inclui execução paralela; a cascata é estritamente sequencial.
-
-## Executar
-A engine é estática e pode ser executada pelo GitHub Pages ou por um servidor HTTP local. Use um servidor HTTP local para testar os recursos do navegador e importar arquivos.
-
-## Estrutura
-- index.html — interface do estúdio e Codespace.
-- css/styles.css — identidade visual e layout responsivo.
-- js/app.js — biblioteca de assets, composição, parser FGP ANIM!, executor e renderização.
-
-A SIU2D Animations Engine e a TLOA Shorts Engine permanecem repositórios separados e não foram modificadas.
+Os motores SIU2D e TLOA permanecem em repositórios separados e não são modificados por este projeto.
