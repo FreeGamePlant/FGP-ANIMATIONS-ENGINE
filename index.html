@@ -96,7 +96,7 @@
 
       <section class="panel timeline-panel">
         <div class="panel-heading"><div><p class="eyebrow">MOTION & SEQUENCING</p><h2>Timeline</h2></div><div class="timeline-actions"><span class="time-display" id="time-display">00:00.0 / 00:05.0</span><button class="button button-quiet button-small" id="add-keyframe" type="button">＋ Adicionar movimento</button></div></div>
-        <div class="transport-row"><button class="transport-button primary" id="play-button" type="button" aria-label="Reproduzir">▶</button><button class="transport-button" id="stop-button" type="button" aria-label="Parar">■</button><label class="duration-control">Duração da cena <input id="scene-duration" type="number" min="1" max="300" value="5"> s</label><span class="timeline-hint">Selecione um objeto e adicione movimentos para animá-lo.</span></div>
+        <div class="transport-row"><button class="transport-button primary" id="play-button" type="button" aria-label="Reproduzir">▶</button><button class="transport-button" id="stop-button" type="button" aria-label="Parar">■</button><label class="duration-control">Duração da cena <input id="scene-duration" type="number" min="1" max="300" value="5"> s</label><input class="playhead-slider" id="playhead-slider" type="range" min="0" max="5" step="0.1" value="0" aria-label="Posição na timeline"><span class="timeline-hint">Arraste o marcador para escolher quando adicionar um quadro-chave.</span></div>
         <div class="timeline-ruler" id="timeline-ruler"><span>00:00</span><span>00:01</span><span>00:02</span><span>00:03</span><span>00:04</span><span>00:05</span></div>
         <div class="timeline-tracks" id="timeline-tracks"><div class="timeline-empty">As trilhas de animação aparecerão aqui.</div></div>
       </section>
