@@ -87,6 +87,7 @@ function getExistingCharacter(name){return state.objects.find(o=>o.layer==="char
 function validateCharacterAssets(commands){
  const declared=new Set(state.objects.filter(o=>o.layer==="character").map(o=>normName(o.characterKey||o.name))),warnings=[];
  for(const c of commands){
+  if(c.type==="region-start"){if(declared.size&&commands.indexOf(c)>0)declared.clear();continue;}
   if(c.type==="position"||c.type==="move"||c.type==="performance"){
    const key=normName(c.character);
    if(c.type==="position"){
