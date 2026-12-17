@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="FGP ANIMATIONS Engine — estúdio geral de criação de cenas e animações da Free Game Plant.">
+  <title>FGP ANIMATIONS Engine · v0.1.0</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="FGP ANIMATIONS Engine">
+        <span class="brand-mark">FGP</span>
+        <span class="brand-copy"><strong>ANIMATIONS ENGINE</strong><small>FREE GAME PLANT · GENERAL ANIMATION STUDIO</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="engine-status"><i></i> ENGINE LOCAL</span>
+        <span class="version">v0.1.0</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div>
+          <p class="eyebrow">FGP CREATION SYSTEM · MULTI-UNIVERSE</p>
+          <h1>Crie mundos.<br><span>Dê vida às cenas.</span></h1>
+          <p class="welcome-copy">Um estúdio para construir cenários, organizar personagens, importar sprites e criar animações para qualquer universo da FGP.</p>
+        </div>
+        <div class="welcome-mark" aria-hidden="true"><span>✳</span><b>FGP</b><small>ANIMATION<br>SYSTEM</small></div>
+      </section>
+
+      <section class="toolbar" aria-label="Ferramentas do projeto">
+        <div class="project-name"><span class="live-dot"></span><div><small>PROJETO ATUAL</small><strong id="project-title">Projeto sem título</strong></div></div>
+        <div class="toolbar-actions">
+          <button class="button button-quiet" id="new-project" type="button">Novo projeto</button>
+          <button class="button button-quiet" id="save-project" type="button">↓ Salvar projeto</button>
+          <label class="button button-quiet file-button">↑ Abrir projeto<input id="open-project" type="file" accept=".fgpa,.json,application/json" hidden></label>
+          <button class="button button-primary" id="export-frame" type="button">Exportar imagem</button>
+        </div>
+      </section>
+
+      <section class="studio-grid">
+        <aside class="panel asset-panel">
+          <div class="panel-heading"><div><p class="eyebrow">PROJECT CONTENT</p><h2>Biblioteca</h2></div><span class="panel-index">01</span></div>
+          <div class="asset-tabs">
+            <button class="asset-tab active" data-library="characters" type="button">Personagens</button>
+            <button class="asset-tab" data-library="backgrounds" type="button">Cenários</button>
+          </div>
+          <div class="library-content" id="characters-library">
+            <p class="muted small">Importe sprites para adicionar personagens à sua cena.</p>
+            <label class="upload-tile"><span>＋</span><strong>Importar personagem</strong><small>PNG, JPG ou WEBP</small><input id="character-upload" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+            <div class="asset-list" id="character-assets"><div class="empty-state">Nenhum personagem importado.</div></div>
+          </div>
+          <div class="library-content hidden" id="backgrounds-library">
+            <p class="muted small">Adicione imagens de fundo à biblioteca do projeto.</p>
+            <label class="upload-tile"><span>＋</span><strong>Importar cenário</strong><small>PNG, JPG ou WEBP</small><input id="background-upload" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+            <div class="asset-list" id="background-assets"><div class="empty-state">Nenhum cenário importado.</div></div>
+          </div>
+          <div class="panel-footnote">Os arquivos importados permanecem no projeto local até você exportá-lo.</div>
+        </aside>
+
+        <section class="panel stage-panel">
+          <div class="panel-heading stage-heading"><div><p class="eyebrow">SCENE COMPOSER</p><h2>Palco de animação</h2></div><div class="stage-tools"><select id="aspect-ratio" aria-label="Proporção da cena"><option value="16:9">16:9 · Paisagem</option><option value="9:16">9:16 · Vertical</option><option value="1:1">1:1 · Quadrado</option><option value="4:3">4:3 · Clássico</option></select><button class="icon-button" id="fit-stage" type="button" title="Ajustar palco">⌗</button></div></div>
+          <div class="stage-viewport" id="stage-viewport">
+            <div class="stage-frame ratio-16-9" id="stage-frame">
+              <canvas id="scene-canvas" width="1920" height="1080" aria-label="Palco da cena"></canvas>
+              <div class="stage-empty" id="stage-empty"><span>✳</span><strong>Seu universo começa aqui.</strong><small>Importe um cenário ou personagem para começar a criar.</small></div>
+            </div>
+          </div>
+          <div class="stage-footer"><span id="stage-resolution">1920 × 1080</span><span id="stage-selection">Nenhum objeto selecionado</span><span id="stage-zoom">AJUSTAR À ÁREA</span></div>
+        </section>
+
+        <aside class="panel properties-panel">
+          <div class="panel-heading"><div><p class="eyebrow">OBJECT INSPECTOR</p><h2>Propriedades</h2></div><span class="panel-index">02</span></div>
+          <div id="empty-inspector" class="inspector-empty"><span>◇</span><strong>Nenhum objeto selecionado</strong><p>Adicione um personagem à cena e selecione-o para editar suas propriedades.</p></div>
+          <div id="object-inspector" class="inspector-content hidden">
+            <div class="selected-object"><div class="object-thumb" id="selected-thumb"></div><div><small>OBJETO SELECIONADO</small><strong id="selected-name">Personagem</strong></div></div>
+            <label class="field-label">Nome do objeto<input id="object-name" type="text" maxlength="60"></label>
+            <div class="field-grid">
+              <label class="field-label">Posição X<input id="object-x" type="number" step="1"></label>
+              <label class="field-label">Posição Y<input id="object-y" type="number" step="1"></label>
+              <label class="field-label">Largura<input id="object-width" type="number" min="1" step="1"></label>
+              <label class="field-label">Altura<input id="object-height" type="number" min="1" step="1"></label>
+              <label class="field-label">Rotação °<input id="object-rotation" type="number" step="1"></label>
+              <label class="field-label">Opacidade %<input id="object-opacity" type="number" min="0" max="100" step="1"></label>
+            </div>
+            <label class="field-label">Expressão / Sprite<select id="object-expression"><option value="">Sprite original</option></select></label>
+            <label class="field-label">Camada<select id="object-layer"><option value="background">Cenário</option><option value="character">Personagem</option><option value="foreground">Primeiro plano</option></select></label>
+            <div class="inspector-actions"><button class="button button-quiet" id="duplicate-object" type="button">Duplicar</button><button class="button button-danger" id="delete-object" type="button">Excluir objeto</button></div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="panel timeline-panel">
+        <div class="panel-heading"><div><p class="eyebrow">MOTION & SEQUENCING</p><h2>Timeline</h2></div><div class="timeline-actions"><span class="time-display" id="time-display">00:00.0 / 00:05.0</span><button class="button button-quiet button-small" id="add-keyframe" type="button">＋ Adicionar movimento</button></div></div>
+        <div class="transport-row"><button class="transport-button primary" id="play-button" type="button" aria-label="Reproduzir">▶</button><button class="transport-button" id="stop-button" type="button" aria-label="Parar">■</button><label class="duration-control">Duração da cena <input id="scene-duration" type="number" min="1" max="300" value="5"> s</label><span class="timeline-hint">Selecione um objeto e adicione movimentos para animá-lo.</span></div>
+        <div class="timeline-ruler" id="timeline-ruler"><span>00:00</span><span>00:01</span><span>00:02</span><span>00:03</span><span>00:04</span><span>00:05</span></div>
+        <div class="timeline-tracks" id="timeline-tracks"><div class="timeline-empty">As trilhas de animação aparecerão aqui.</div></div>
+      </section>
+    </main>
+
+    <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>FGP ANIMATIONS ENGINE · GENERAL SCENE WORKSHOP</span><span>v0.1.0</span></footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
