@@ -116,6 +116,35 @@
       </section>
     </main>
 
+
+      <section class="panel code-panel" id="code-workspace">
+        <div class="panel-heading">
+          <div><p class="eyebrow">FGP ANIM! · SCRIPT WORKSPACE</p><h2>Codespace</h2></div>
+          <div class="code-toolbar">
+            <span class="code-language">FGP ANIM! · v0.1</span>
+            <button class="button button-quiet button-small" id="load-example" type="button">Carregar exemplo</button>
+            <button class="button button-primary button-small" id="run-script" type="button">▶ Executar código</button>
+            <button class="button button-quiet button-small" id="stop-script" type="button">■ Parar</button>
+          </div>
+        </div>
+        <div class="code-layout">
+          <div class="code-editor-wrap">
+            <div class="code-editor-top"><span>script.fganim</span><span id="script-status">PRONTO</span></div>
+            <textarea id="fgp-code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código FGP ANIM!" placeholder="CEN.REGION
+
+CHARACTER.POS.INSTANT: Ovynay.960.540;
+Ovynay.normal.ASKING: 2;
+
+CEN.ENDREGION"></textarea>
+            <div class="code-editor-foot"><span>Use // para comentários</span><span>DIR = direita · ESC = esquerda</span></div>
+          </div>
+          <aside class="code-console">
+            <div class="console-heading"><strong>Console de execução</strong><button id="clear-console" type="button">Limpar</button></div>
+            <div id="script-console" class="console-output" role="log" aria-live="polite"><div class="console-line muted">Aguardando execução do script...</div></div>
+          </aside>
+        </div>
+        <div class="code-help">A posição X/Y usa as coordenadas do palco. Importe os sprites dos personagens na Biblioteca antes de referenciá-los no código. Os comandos são executados em cascata.</div>
+      </section>
     <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>FGP ANIMATIONS ENGINE · GENERAL SCENE WORKSHOP</span><span>v0.1.0</span></footer>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
