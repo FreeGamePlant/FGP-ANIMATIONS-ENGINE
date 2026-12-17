@@ -81,8 +81,10 @@ function parseScript(source){
  commands.forEach(c=>{if(c.duration!==undefined&&(!Number.isFinite(c.duration)||c.duration<=0))throw new Error("Linha "+c.line+": duração deve ser maior que zero.")});
  return commands;
 }
-function getExistingCharacter(name){return state.objects.find(o=>o.layer==="character"&&normName(o.name)===normName(name))}
-function spawnCharacter(name,x,y,direction){let asset=state.assets.find(a=>a.type==="character"&&normName(a.name)===normName(name));if(!asset)throw new Error("Sprite '"+name+"' não encontrado. Importe-o na Biblioteca com esse nome.");const scale=Math.min(state.width*.34/asset.width,state.height*.72/asset.height,1),w=Math.round(asset.width*scale),h=Math.round(asset.height*scale);let sx=x;if(direction==="ESC")sx=-w-8;else if(direction==="DIR")sx=state.width+8;const o={id:uid(),assetId:asset.id,name:asset.name,x:sx,y,width:w,height:h,rotation:0,opacity:100,layer:"character",visible:true};state.objects.push(o);return o}
+function getExistingCharacter(name){return state.objects.find(o=>o.layer==="character"&&normName(o.characterKey||o.name)===normName(name))}
+function findCharacterBase(name,expression="normal"){const n=normName(name),e=normName(expression),candidates=[n,n+e];return state.assets.find(a=>a.type==="character"&&candidates.includes(normName(a.name)))||state.assets.find(a=>a.type==="character"&&normName(a.name).startsWith(n)&&!/(ask|pause)$/.test(normName(a.name)));}
+function findCharacterFrame(name,expression,frame){const candidates=[normName(name+"."+expression+"."+frame),normName(name+"_"+expression+"_"+frame),normName(name+"."+frame),normName(name+"_"+frame)];return state.assets.find(a=>a.type==="character"&&candidates.includes(normName(a.name)));}
+function spawnCharacter(name,x,y,direction,expression="normal"){const asset=findCharacterBase(name,expression);if(!asset)throw new Error("Sprite-base de '"+name+"' não encontrado. Importe um arquivo chamado "+name+" ou "+name+"."+expression+".");const scale=Math.min(state.width*.34/asset.width,state.height*.72/asset.height,1),w=Math.round(asset.width*scale),h=Math.round(asset.height*scale);let sx=x;if(direction==="ESC")sx=-w-8;else if(direction==="DIR")sx=state.width+8;const o={id:uid(),assetId:asset.id,name,characterKey:name,expression,x:sx,y,width:w,height:h,rotation:0,opacity:100,layer:"character",visible:true};state.objects.push(o);return o}
 function runtimeValues(o){return {...o,...(scriptRuntime?.objects.get(o.id)||{})}}
 function drawRuntimeOverlay(){if(!scriptRuntime)return;if(scriptRuntime.fadeAlpha>0){ctx.save();ctx.fillStyle="rgba(0,0,0,"+scriptRuntime.fadeAlpha+")";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()}if(scriptRuntime.letterboxAmount>0){const h=canvas.height*.105*scriptRuntime.letterboxAmount;ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,h);ctx.fillRect(0,canvas.height-h,canvas.width,h)}}
 const baseRenderScene=renderScene;
@@ -98,16 +100,16 @@ async function moveObject(o,target,duration,squash=false){
  scriptRuntime.objects.set(o.id,{...from,...target});renderScene(state.playhead);
 }
 async function performPause(c,o){
- const base=runtimeValues(o),start=performance.now(),pause=state.assets.find(a=>normName(a.name)===normName(c.character+"."+c.expression+".PAUSE")||normName(a.name)===normName(c.character+"_"+c.expression+"_pause"));
+ const base=runtimeValues(o),start=performance.now(),pause=findCharacterFrame(c.character,c.expression,"PAUSE");
  if(pause)scriptRuntime.assetOverrides.set(o.id,pause.id);else consoleLine("Linha "+c.line+": frame PAUSE específico não encontrado; usando o sprite atual para a respiração.","warn");
  await animateFrame(c.duration,p=>{const t=(performance.now()-start)/1000,b=1+Math.sin(t*Math.PI*1.1)*.012;scriptRuntime.objects.set(o.id,{...base,y:base.y-base.height*(b-1),height:base.height*b})});
  scriptRuntime.assetOverrides.delete(o.id);scriptRuntime.objects.set(o.id,base);
 }
 async function performAsking(c,o){
- const base=runtimeValues(o),ask=state.assets.find(a=>normName(a.name)===normName(c.character+"."+c.expression+".ASK")||normName(a.name)===normName(c.character+"_"+c.expression+"_ask")),pause=state.assets.find(a=>normName(a.name)===normName(c.character+"."+c.expression+".PAUSE")||normName(a.name)===normName(c.character+"_"+c.expression+"_pause"));
+ const base=runtimeValues(o),ask=findCharacterFrame(c.character,c.expression,"ASK"),pause=findCharacterFrame(c.character,c.expression,"PAUSE");
  if(!ask||!pause)consoleLine("Linha "+c.line+": frames ASK/PAUSE não encontrados; usando o sprite atual com Squash and Stretch.","warn");
- const start=performance.now();let n=0;
- await animateFrame(c.duration,p=>{const t=(performance.now()-start)/1000,pulse=Math.sin(t*Math.PI*8),frame=(n++%2===0?ask:pause);if(frame)scriptRuntime.assetOverrides.set(o.id,frame.id);scriptRuntime.objects.set(o.id,{...base,width:base.width*(1+pulse*.025),height:base.height*(1-pulse*.018)})});
+ const start=performance.now();
+ await animateFrame(c.duration,p=>{const t=(performance.now()-start)/1000,pulse=Math.sin(t*Math.PI*8),frame=(Math.floor(t*4)%2===0?ask:pause);if(frame)scriptRuntime.assetOverrides.set(o.id,frame.id);scriptRuntime.objects.set(o.id,{...base,width:base.width*(1+pulse*.025),height:base.height*(1-pulse*.018),y:base.y+base.height*pulse*.009})});
  scriptRuntime.assetOverrides.delete(o.id);scriptRuntime.objects.set(o.id,base);
 }
 async function performTransition(c){
@@ -116,19 +118,26 @@ async function performTransition(c){
   const vector={ESC:[-state.width,0],DIR:[state.width,0],CIM:[0,-state.height],BAI:[0,state.height]}[c.direction];
   await animateFrame(c.duration,p=>{const q=ease(p);bases.forEach(([o,v])=>scriptRuntime.objects.set(o.id,{...v,x:v.x+vector[0]*q,y:v.y+vector[1]*q}))});
   bases.forEach(([o,v])=>{scriptRuntime.objects.set(o.id,{...v,x:v.x+vector[0],y:v.y+vector[1]})});
+  scriptRuntime.pendingSceneTransition={mode:"rep",direction:c.direction,duration:c.duration};
  }else if(c.mode==="suave"){
   await animateFrame(c.duration,p=>bases.forEach(([o,v])=>scriptRuntime.objects.set(o.id,{...v,opacity:v.opacity*(1-p)})));
   bases.forEach(([o])=>o.visible=false);
+  scriptRuntime.pendingSceneTransition={mode:"suave",duration:c.duration};
  }else{
   await animateFrame(c.duration/2,p=>scriptRuntime.fadeAlpha=p);
   bases.forEach(([o])=>o.visible=false);
-  await animateFrame(c.duration/2,p=>scriptRuntime.fadeAlpha=1-p);
-  scriptRuntime.fadeAlpha=0;
+  scriptRuntime.pendingSceneTransition={mode:"fades",duration:c.duration};
  }
 }
 async function executeFGPCommand(c){
- if(c.type==="region-start"){consoleLine("CENA iniciada (linha "+c.line+").","info");return}
- if(c.type==="region-end"){consoleLine("CENA finalizada (linha "+c.line+").","info");return}
+ if(c.type==="region-start"){
+  if(scriptRuntime.sceneIndex>0){state.objects=[];state.selectedId=null;scriptRuntime.objects.clear();scriptRuntime.assetOverrides.clear();}
+  scriptRuntime.sceneIndex++;
+  const pending=scriptRuntime.pendingSceneTransition;scriptRuntime.pendingSceneTransition=null;
+  if(pending?.mode==="fades"){scriptRuntime.fadeAlpha=1;await animateFrame(Math.max(.12,pending.duration/2),p=>scriptRuntime.fadeAlpha=1-p);scriptRuntime.fadeAlpha=0;}
+  consoleLine("CENA "+scriptRuntime.sceneIndex+" iniciada (linha "+c.line+").","info");renderScene(state.playhead);return;
+ }
+ if(c.type==="region-end"){consoleLine("CENA "+scriptRuntime.sceneIndex+" finalizada (linha "+c.line+").","info");return}
  if(c.type==="letterbox-in"){await animateFrame(.35,p=>scriptRuntime.letterboxAmount=p);return}
  if(c.type==="letterbox-out"){await animateFrame(.35,p=>scriptRuntime.letterboxAmount=1-p);scriptRuntime.letterboxAmount=0;return}
  if(c.type==="transition"){consoleLine("Transição "+c.mode.toUpperCase()+(c.direction?"."+c.direction:"")+" · "+c.duration+"s");await performTransition(c);return}
@@ -150,7 +159,7 @@ async function runFGPScript(){
  if(scriptRuntime?.running){recordingRequested=false;consoleLine("Já existe uma execução em andamento.","warn");return}
  $("script-console").innerHTML="";
  let commands;try{commands=parseScript($("fgp-code").value)}catch(e){recordingRequested=false;consoleLine(e.message,"error");markErrorLine(e.message);scriptStatus("ERRO DE SINTAXE");return}
- stop();scriptRuntime={running:true,cancelled:false,objects:new Map(),assetOverrides:new Map(),letterboxAmount:0,fadeAlpha:0};
+ stop();scriptRuntime={running:true,cancelled:false,objects:new Map(),assetOverrides:new Map(),letterboxAmount:0,fadeAlpha:0,sceneIndex:0,pendingSceneTransition:null};
  state.objects.forEach(o=>{o.visible=true;scriptRuntime.objects.set(o.id,{...o})});
  scriptStatus("EXECUTANDO");consoleLine("Validação concluída: "+commands.length+" instruções reconhecidas.","success");
  let recorder=null,recordedChunks=[];
@@ -159,7 +168,7 @@ async function runFGPScript(){
   if(!canvas.captureStream||!window.MediaRecorder||!MediaRecorder.isTypeSupported("video/mp4")){consoleLine("Este navegador não oferece gravação MP4 nativa. Use outro navegador compatível para exportar MP4.","error");}
   else{try{const stream=canvas.captureStream(30);recorder=new MediaRecorder(stream,{mimeType:"video/mp4"});recorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(recordedChunks,{type:"video/mp4"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fgp-animation.mp4";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);stream.getTracks().forEach(t=>t.stop());consoleLine("MP4 exportado.","success")};recorder.start()}catch(err){consoleLine("Falha ao iniciar MP4: "+err.message,"error");recorder=null}}
  }
- try{for(const c of commands){if(scriptRuntime.cancelled)break;try{await executeFGPCommand(c)}catch(e){const message="Linha "+(c.line||"?")+": "+e.message;consoleLine(message,"error");markErrorLine(message);throw e}}if(!scriptRuntime.cancelled){consoleLine("Execução concluída.","success");scriptStatus("CONCLUÍDO")}}
+ const activeRuntime=scriptRuntime;try{for(const c of commands){if(activeRuntime.cancelled)break;try{await executeFGPCommand(c)}catch(e){const message="Linha "+(c.line||"?")+": "+e.message;consoleLine(message,"error");markErrorLine(message);throw e}}if(!activeRuntime.cancelled){consoleLine("Execução concluída.","success");scriptStatus("CONCLUÍDO")}}
  catch(e){scriptStatus("ERRO DE EXECUÇÃO")}
  if(scriptRuntime){scriptRuntime.running=false;scriptRuntime.objects.clear();scriptRuntime.assetOverrides.clear();scriptRuntime=null;state.objects.forEach(o=>o.visible=true);renderAll()}if(recorder&&recorder.state!=="inactive")recorder.stop();
 }
