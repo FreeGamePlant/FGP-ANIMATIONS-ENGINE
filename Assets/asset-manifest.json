@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "characters": [
+    {
+      "name": "Ovynay",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Bawrloty",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Cartolino",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Iales",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Maykey",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Laika",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Elayte",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Victor",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Master-Flower",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "T-Singularity",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "The-Carlos-Costela",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Rib-Breaker",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Carlinhos",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Dark-Bishop",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Elon-Paper",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Hairy-Wolf-Rib",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Joker-Pawn",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Makemake",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Dinoelai",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Dilo-Loco",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Vector",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Dr-Coocroash",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Bluetran",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Capitao-Pato",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    },
+    {
+      "name": "Dr-Plant",
+      "base": null,
+      "expressions": {
+        "normal": {
+          "ASK": null,
+          "PAUSE": null
+        }
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Scene_Template",
+      "background": null
+    }
+  ]
+}
