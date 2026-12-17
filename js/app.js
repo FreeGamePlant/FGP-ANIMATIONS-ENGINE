@@ -95,7 +95,7 @@ function validateCharacterAssets(commands){
     declared.add(key);
    }else if(!declared.has(key))throw new Error("Linha "+c.line+": personagem '"+c.character+"' ainda não foi criado. Use CHARACTER.POS primeiro.");
    if(c.type==="performance"){
-    if(!findCharacterFrame(c.character,c.expression,"ASK"))warnings.push("Linha "+c.line+": frame ASK de "+c.character+"."+c.expression+" ausente; será usado o sprite-base.");
+    if(c.action==="ASKING"&&!findCharacterFrame(c.character,c.expression,"ASK"))warnings.push("Linha "+c.line+": frame ASK de "+c.character+"."+c.expression+" ausente; será usado o sprite-base.");
     if(!findCharacterFrame(c.character,c.expression,"PAUSE"))warnings.push("Linha "+c.line+": frame PAUSE de "+c.character+"."+c.expression+" ausente; será usado o sprite-base.");
    }
   }
